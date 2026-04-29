@@ -1,0 +1,269 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Apex Detail Studio — Luxury Automotive Detailing</title>
+<script src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+<script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+<script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+<script src="https://cdn.tailwindcss.com"></script>
+<script>
+tailwind.config = {
+  theme: { extend: { colors: { blue: { 400: "#60A5FA", 500: "#3B82F6", 600: "#2563EB" } } } }
+}
+</script>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@700;900&family=Syne:wght@300;400;600;700;800&display=swap" rel="stylesheet">
+<style>
+* { -webkit-font-smoothing: antialiased; box-sizing: border-box; }
+body { margin: 0; background: #000; font-family: 'Syne', system-ui, sans-serif; }
+::-webkit-scrollbar { width: 3px; }
+::-webkit-scrollbar-track { background: #050508; }
+::-webkit-scrollbar-thumb { background: #3B82F6; border-radius: 2px; }
+html { scroll-behavior: smooth; }
+.playfair { font-family: 'Playfair Display', Georgia, serif; }
+@keyframes float { 0%,100% { transform: translateY(0); } 50% { transform: translateY(-8px); } }
+.float { animation: float 1.5s ease-in-out infinite; }
+@keyframes fadeInUp { from { opacity:0; transform: translateY(30px); } to { opacity:1; transform: translateY(0); } }
+.fade-in-up { animation: fadeInUp 0.7s ease-out forwards; opacity: 0; }
+.delay-1 { animation-delay: 0.3s; } .delay-2 { animation-delay: 0.6s; }
+.delay-3 { animation-delay: 0.9s; } .delay-4 { animation-delay: 1.1s; } .delay-5 { animation-delay: 1.3s; }
+.grid-overlay { background-image: linear-gradient(rgba(59,130,246,0.07) 1px, transparent 1px), linear-gradient(90deg, rgba(59,130,246,0.07) 1px, transparent 1px); background-size: 80px 80px; }
+.text-gradient { background: linear-gradient(135deg, #60A5FA, #3B82F6); -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text; }
+select option { background: #0a0a14; color: white; }
+</style>
+</head>
+<body>
+<div id="root"></div>
+<script type="text/babel">
+const { useState, useEffect, useRef, useCallback } = React;
+const NAV_LINKS = ["Process","Results","Packages","Testimonials","Contact"];
+const PROCESS_STEPS = [
+  { icon:"💧", step:"01", title:"Decontamination", desc:"Every surface is chemically stripped of industrial fallout, iron particles, and bonded contamination — leaving a pure substrate ready for perfection.", detail:"Snow foam • Iron remover • Clay bar" },
+  { icon:"✨", step:"02", title:"Correction", desc:"Machine polishing erases swirl marks, holograms, and fine scratches. We restore your paintwork to factory-fresh optical clarity — or better.", detail:"Multi-stage polish • DA & rotary • Gloss metering" },
+  { icon:"🛡️", step:"03", title:"Protection", desc:"A nano-ceramic coat bonds molecularly to your paint, delivering years of hydrophobic protection and a depth of gloss that wax could never achieve.", detail:"9H ceramic coating • PPF • UV inhibitors" },
+];
+const PACKAGES = [
+  { name:"Essential", subtitle:"The Foundation", price:"$299", priceUK:"£249", duration:"Full Day", popular:false, features:["Full exterior decontamination","Single-stage polish","Sealant protection (6 months)","Interior vacuum & wipe-down","Tyre dressing & glass treatment"], cta:"Book Essential" },
+  { name:"Signature", subtitle:"The Experience", price:"$699", priceUK:"£579", duration:"2 Days", popular:true, features:["Full chemical decontamination","Multi-stage paint correction","2-year ceramic coating","Full interior detail & leather care","Engine bay clean","Wheel faces & arches","Free 6-month maintenance wash"], cta:"Book Signature" },
+  { name:"Ceramic Pro", subtitle:"The Pinnacle", price:"$1,499", priceUK:"£1,249", duration:"3–4 Days", popular:false, features:["Everything in Signature","PPF on high-wear zones","10-year ceramic warranty","Window tinting (optional)","Concours interior restoration","Annual inspection included","White-glove collection & delivery"], cta:"Book Ceramic Pro" },
+];
+const TESTIMONIALS = [
+  { name:"James Harrington", role:"Porsche 911 GT3 RS Owner", location:"London, UK", avatar:"JH", text:"Absolutely extraordinary work. My GT3 RS came back looking better than the day I collected it from Stuttgart. The ceramic coating is flawless — water sheets off at the slightest angle. Worth every penny." },
+  { name:"Marcus Webb", role:"Ferrari 488 Pista Owner", location:"New York, USA", avatar:"MW", text:"I've used detailers in London, Monaco, and Dubai. This is the only studio that truly understands what a collector car owner needs. The attention to detail is genuinely unmatched. My Pista is art." },
+  { name:"Sophia Chen", role:"Lamborghini Huracán Owner", location:"Los Angeles, USA", avatar:"SC", text:"From the moment I booked to the moment I drove away, the experience was seamless. Professional, meticulous, and deeply passionate about their craft. The paint correction alone was worth the trip." },
+  { name:"Oliver Ashford", role:"McLaren 720S Owner", location:"Manchester, UK", avatar:"OA", text:"Three years later and my 720S still looks like it just left the showroom. The 10-year ceramic warranty gave me complete peace of mind. A truly world-class service." },
+];
+const BRANDS = ["PORSCHE","FERRARI","LAMBORGHINI","McLAREN","BENTLEY","ASTON MARTIN","ROLLS-ROYCE","BUGATTI"];
+
+function useVisible(threshold=0.15) {
+  const ref = useRef(null); const [visible, setVisible] = useState(false);
+  useEffect(() => {
+    const obs = new IntersectionObserver(([e]) => { if(e.isIntersecting) { setVisible(true); obs.disconnect(); } }, { threshold });
+    if(ref.current) obs.observe(ref.current); return () => obs.disconnect();
+  }, [threshold]);
+  return [ref, visible];
+}
+function SectionLabel({ children }) {
+  return (<div className="flex items-center gap-3 mb-4 justify-center"><div style={{width:32,height:1,background:'#3B82F6'}} /><span style={{color:'#60A5FA',fontSize:11,fontWeight:700,letterSpacing:'0.25em',textTransform:'uppercase'}}>{children}</span><div style={{width:32,height:1,background:'#3B82F6'}} /></div>);
+}
+function Navbar() {
+  const [scrolled, setScrolled] = useState(false); const [menuOpen, setMenuOpen] = useState(false);
+  useEffect(() => { const h = () => setScrolled(window.scrollY > 30); window.addEventListener('scroll', h, {passive:true}); return () => window.removeEventListener('scroll', h); }, []);
+  const go = (id) => { setMenuOpen(false); document.getElementById(id.toLowerCase())?.scrollIntoView({behavior:'smooth'}); };
+  return (
+    <nav style={{position:'fixed',top:0,left:0,right:0,zIndex:50,transition:'all 0.4s',background:scrolled?'rgba(0,0,0,0.85)':'transparent',backdropFilter:scrolled?'blur(20px)':'none',borderBottom:scrolled?'1px solid rgba(255,255,255,0.05)':'none',padding:scrolled?'12px 0':'24px 0'}}>
+      <div style={{maxWidth:1280,margin:'0 auto',padding:'0 24px',display:'flex',alignItems:'center',justifyContent:'space-between'}}>
+        <div style={{lineHeight:1}}><div style={{color:'#fff',fontWeight:900,fontSize:20,letterSpacing:'0.1em'}}>APEX</div><div style={{color:'#60A5FA',fontSize:9,letterSpacing:'0.4em',fontWeight:300,textTransform:'uppercase'}}>Detail Studio</div></div>
+        <div className="hidden md:flex" style={{gap:32,alignItems:'center'}}>{NAV_LINKS.map(l => <button key={l} onClick={() => go(l)} style={{color:'#9CA3AF',fontSize:12,letterSpacing:'0.2em',textTransform:'uppercase',background:'none',border:'none',cursor:'pointer',transition:'color 0.2s'}} onMouseEnter={e=>e.target.style.color='#60A5FA'} onMouseLeave={e=>e.target.style.color='#9CA3AF'}>{l}</button>)}</div>
+        <button className="hidden md:block" onClick={() => go('Contact')} style={{background:'#3B82F6',color:'#fff',border:'none',padding:'10px 20px',fontSize:11,fontWeight:700,letterSpacing:'0.2em',textTransform:'uppercase',cursor:'pointer'}} onMouseEnter={e=>{e.target.style.background='#60A5FA';e.target.style.boxShadow='0 0 20px rgba(59,130,246,0.5)'}} onMouseLeave={e=>{e.target.style.background='#3B82F6';e.target.style.boxShadow='none'}}>Book Now</button>
+        <button className="md:hidden" onClick={() => setMenuOpen(!menuOpen)} style={{background:'none',border:'none',cursor:'pointer',padding:8}}>{[0,1,2].map(i => <div key={i} style={{width:24,height:2,background:'#fff',marginBottom:i<2?6:0,transition:'all 0.3s',transform:menuOpen&&i===0?'rotate(45deg) translateY(8px)':menuOpen&&i===2?'rotate(-45deg) translateY(-8px)':'none',opacity:menuOpen&&i===1?0:1}} />)}</button>
+      </div>
+      {menuOpen && (<div style={{background:'rgba(0,0,0,0.97)',backdropFilter:'blur(20px)',borderTop:'1px solid rgba(255,255,255,0.05)',padding:'24px'}}>{NAV_LINKS.map(l => <button key={l} onClick={() => go(l)} style={{display:'block',width:'100%',textAlign:'left',color:'#9CA3AF',fontSize:12,letterSpacing:'0.2em',textTransform:'uppercase',background:'none',border:'none',borderBottom:'1px solid rgba(255,255,255,0.05)',padding:'14px 0',cursor:'pointer'}}>{l}</button>)}<button onClick={() => go('Contact')} style={{width:'100%',background:'#3B82F6',color:'#fff',border:'none',padding:14,fontSize:11,fontWeight:700,letterSpacing:'0.2em',textTransform:'uppercase',cursor:'pointer',marginTop:12}}>Book Now</button></div>)}
+    </nav>
+  );
+}
+function Hero() {
+  return (
+    <section style={{minHeight:'100vh',display:'flex',alignItems:'center',justifyContent:'center',position:'relative',overflow:'hidden',background:'#000'}}>
+      <div style={{position:'absolute',inset:0,backgroundImage:"url('https://images.unsplash.com/photo-1503376780353-7e6692767b70?w=1920&q=80')",backgroundSize:'cover',backgroundPosition:'center'}} />
+      <div style={{position:'absolute',inset:0,background:'linear-gradient(to bottom, rgba(0,0,0,0.7) 0%, rgba(0,0,0,0.4) 50%, #000 100%)'}} />
+      <div style={{position:'absolute',inset:0,background:'linear-gradient(to right, rgba(0,0,0,0.5),transparent,rgba(0,0,0,0.5))'}} />
+      <div className="grid-overlay" style={{position:'absolute',inset:0}} />
+      <div style={{position:'absolute',bottom:0,left:'50%',transform:'translateX(-50%)',width:600,height:300,background:'rgba(59,130,246,0.15)',filter:'blur(120px)',borderRadius:'50%'}} />
+      <div style={{position:'relative',zIndex:10,textAlign:'center',padding:'0 24px',maxWidth:900,margin:'0 auto'}}>
+        <div className="fade-in-up delay-1" style={{display:'flex',alignItems:'center',justifyContent:'center',gap:12,marginBottom:32}}><div style={{width:48,height:1,background:'#3B82F6'}} /><span style={{color:'#60A5FA',fontSize:10,fontWeight:700,letterSpacing:'0.35em',textTransform:'uppercase'}}>Luxury Automotive Detailing</span><div style={{width:48,height:1,background:'#3B82F6'}} /></div>
+        <h1 className="playfair fade-in-up delay-2" style={{fontSize:'clamp(44px,8vw,88px)',fontWeight:900,color:'#fff',lineHeight:1.05,letterSpacing:'-0.02em',margin:'0 0 32px'}}>Precision in<br /><span className="text-gradient">Every Pore.</span><br />Perfection in<br />Every Detail.</h1>
+        <p className="fade-in-up delay-3" style={{color:'#D1D5DB',fontSize:18,maxWidth:560,margin:'0 auto 48px',lineHeight:1.7,fontWeight:300}}>Preserving your investment. Elevating your standard.<br />Studio-grade detailing for the world's most discerning collectors.</p>
+        <div className="fade-in-up delay-4" style={{display:'flex',gap:16,justifyContent:'center',flexWrap:'wrap'}}>
+          <button onClick={() => document.getElementById('contact')?.scrollIntoView({behavior:'smooth'})} style={{background:'#3B82F6',color:'#fff',border:'none',padding:'16px 40px',fontSize:12,fontWeight:700,letterSpacing:'0.2em',textTransform:'uppercase',cursor:'pointer',transition:'all 0.3s'}} onMouseEnter={e=>{e.target.style.background='#60A5FA';e.target.style.boxShadow='0 0 40px rgba(59,130,246,0.6)'}} onMouseLeave={e=>{e.target.style.background='#3B82F6';e.target.style.boxShadow='none'}}>Book Your Transformation</button>
+          <button onClick={() => document.getElementById('results')?.scrollIntoView({behavior:'smooth'})} style={{background:'transparent',color:'rgba(255,255,255,0.7)',border:'1px solid rgba(255,255,255,0.2)',padding:'16px 40px',fontSize:12,fontWeight:600,letterSpacing:'0.2em',textTransform:'uppercase',cursor:'pointer',transition:'all 0.3s'}} onMouseEnter={e=>{e.target.style.borderColor='rgba(255,255,255,0.5)';e.target.style.color='#fff'}} onMouseLeave={e=>{e.target.style.borderColor='rgba(255,255,255,0.2)';e.target.style.color='rgba(255,255,255,0.7)'}}>See Our Work</button>
+        </div>
+        <div className="fade-in-up delay-5" style={{marginTop:80,paddingTop:40,borderTop:'1px solid rgba(255,255,255,0.08)',display:'grid',gridTemplateColumns:'repeat(3,1fr)',maxWidth:420,margin:'80px auto 0',gap:32}}>
+          {[["500+","Cars Transformed"],["9H","Ceramic Rating"],["10yr","Coating Warranty"]].map(([v,l]) => (<div key={l} style={{textAlign:'center'}}><div style={{color:'#fff',fontWeight:900,fontSize:24,marginBottom:4}}>{v}</div><div style={{color:'#6B7280',fontSize:10,letterSpacing:'0.2em',textTransform:'uppercase'}}>{l}</div></div>))}
+        </div>
+      </div>
+      <div style={{position:'absolute',bottom:32,left:'50%',transform:'translateX(-50%)',display:'flex',flexDirection:'column',alignItems:'center',gap:8,zIndex:10}}>
+        <span style={{color:'#6B7280',fontSize:10,letterSpacing:'0.3em',textTransform:'uppercase'}}>Scroll</span>
+        <div className="float" style={{width:1,height:32,background:'linear-gradient(to bottom, #3B82F6, transparent)'}} />
+      </div>
+    </section>
+  );
+}
+function Process() {
+  const [ref, visible] = useVisible();
+  return (
+    <section id="process" style={{background:'#050508',padding:'128px 24px'}} ref={ref}>
+      <div style={{maxWidth:1280,margin:'0 auto'}}>
+        <div style={{textAlign:'center',marginBottom:80}}><SectionLabel>Our Methodology</SectionLabel><h2 className="playfair" style={{color:'#fff',fontSize:'clamp(32px,4vw,52px)',fontWeight:900,margin:'0 0 16px',letterSpacing:'-0.02em'}}>The Science Behind the <span className="text-gradient">Shine</span></h2><p style={{color:'#6B7280',maxWidth:480,margin:'0 auto',lineHeight:1.7}}>A three-stage process engineered for perfection — each step building on the last.</p></div>
+        <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(280px,1fr))',gap:2,background:'rgba(255,255,255,0.05)'}}>
+          {PROCESS_STEPS.map((s,i) => (<div key={s.step} className={visible?'fade-in-up':''} style={{animationDelay:`${i*0.15}s`,background:'#050508',padding:40,position:'relative',overflow:'hidden',transition:'background 0.4s',cursor:'default'}} onMouseEnter={e=>e.currentTarget.style.background='#0a0a14'} onMouseLeave={e=>e.currentTarget.style.background='#050508'}><div style={{position:'absolute',top:24,right:24,fontSize:80,fontWeight:900,color:'rgba(255,255,255,0.03)',userSelect:'none',lineHeight:1}}>{s.step}</div><div style={{fontSize:36,marginBottom:24}}>{s.icon}</div><div style={{color:'#60A5FA',fontSize:10,fontWeight:700,letterSpacing:'0.3em',textTransform:'uppercase',marginBottom:12}}>Step {s.step}</div><h3 style={{color:'#fff',fontSize:24,fontWeight:700,margin:'0 0 16px'}}>{s.title}</h3><p style={{color:'#9CA3AF',fontSize:14,lineHeight:1.7,marginBottom:24}}>{s.desc}</p><div style={{color:'#4B5563',fontSize:12,letterSpacing:1,borderTop:'1px solid rgba(255,255,255,0.05)',paddingTop:16}}>{s.detail}</div></div>))}
+        </div>
+      </div>
+    </section>
+  );
+}
+function BeforeAfter() {
+  const [pos, setPos] = useState(50); const [dragging, setDragging] = useState(false);
+  const containerRef = useRef(null); const [ref, visible] = useVisible();
+  const update = useCallback((clientX) => { if(!containerRef.current) return; const rect = containerRef.current.getBoundingClientRect(); setPos((Math.max(0,Math.min(clientX-rect.left,rect.width))/rect.width)*100); }, []);
+  useEffect(() => {
+    const mm = (e) => dragging && update(e.clientX); const tm = (e) => dragging && update(e.touches[0].clientX); const up = () => setDragging(false);
+    window.addEventListener('mousemove',mm); window.addEventListener('mouseup',up); window.addEventListener('touchmove',tm); window.addEventListener('touchend',up);
+    return () => { window.removeEventListener('mousemove',mm); window.removeEventListener('mouseup',up); window.removeEventListener('touchmove',tm); window.removeEventListener('touchend',up); };
+  }, [dragging, update]);
+  return (
+    <section id="results" style={{background:'#000',padding:'128px 24px'}} ref={ref}>
+      <div style={{maxWidth:1280,margin:'0 auto'}}>
+        <div style={{textAlign:'center',marginBottom:64}}><SectionLabel>Transformation</SectionLabel><h2 className="playfair" style={{color:'#fff',fontSize:'clamp(32px,4vw,52px)',fontWeight:900,margin:'0 0 16px',letterSpacing:'-0.02em'}}>From Neglected to <span className="text-gradient">Showroom Ready</span></h2><p style={{color:'#6B7280',maxWidth:480,margin:'0 auto'}}>Drag the slider to witness the transformation.</p></div>
+        <div className={visible?'fade-in-up':''} style={{maxWidth:900,margin:'0 auto',position:'relative'}}>
+          <div ref={containerRef} style={{position:'relative',overflow:'hidden',aspectRatio:'16/9',cursor:'ew-resize',userSelect:'none'}} onMouseDown={e=>{setDragging(true);update(e.clientX);}} onTouchStart={e=>{setDragging(true);update(e.touches[0].clientX);}}>
+            <div style={{position:'absolute',inset:0,backgroundImage:"url('https://images.unsplash.com/photo-1558618666-fcd25c85cd64?w=1600&q=80')",backgroundSize:'cover',backgroundPosition:'center'}} />
+            <div style={{position:'absolute',inset:0,backgroundImage:"url('https://images.unsplash.com/photo-1609521263047-f8f205293f24?w=1600&q=80')",backgroundSize:'cover',backgroundPosition:'center',clipPath:`inset(0 ${100-pos}% 0 0)`}} />
+            <div style={{position:'absolute',top:0,bottom:0,left:`${pos}%`,width:2,background:'#fff',boxShadow:'0 0 16px rgba(255,255,255,0.8)'}} />
+            <div style={{position:'absolute',top:'50%',left:`${pos}%`,transform:'translate(-50%,-50%)',width:48,height:48,borderRadius:'50%',background:'#fff',display:'flex',alignItems:'center',justifyContent:'center',boxShadow:'0 0 30px rgba(59,130,246,0.8)',border:'2px solid #3B82F6',zIndex:5}}><svg width="20" height="20" viewBox="0 0 24 24" fill="none"><path d="M8 12H16M8 12L5 9M8 12L5 15M16 12L19 9M16 12L19 15" stroke="#3B82F6" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/></svg></div>
+            <div style={{position:'absolute',top:16,left:16,background:'rgba(0,0,0,0.75)',backdropFilter:'blur(8px)',color:'#fff',fontSize:10,fontWeight:700,letterSpacing:'0.2em',textTransform:'uppercase',padding:'6px 12px'}}>Before</div>
+            <div style={{position:'absolute',top:16,right:16,background:'rgba(59,130,246,0.9)',color:'#fff',fontSize:10,fontWeight:700,letterSpacing:'0.2em',textTransform:'uppercase',padding:'6px 12px'}}>After</div>
+          </div>
+        </div>
+        <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(160px,1fr))',gap:2,background:'rgba(255,255,255,0.05)',maxWidth:700,margin:'64px auto 0'}}>
+          {[["95%","Swirl removal rate"],["9H","Pencil hardness"],["7yr+","Average lifespan"],["30°","Contact angle"]].map(([v,l]) => (<div key={l} style={{background:'#050508',padding:'32px 24px',textAlign:'center'}}><div style={{color:'#60A5FA',fontSize:28,fontWeight:900,marginBottom:8}}>{v}</div><div style={{color:'#6B7280',fontSize:11,letterSpacing:1}}>{l}</div></div>))}
+        </div>
+      </div>
+    </section>
+  );
+}
+function Packages() {
+  const [ref, visible] = useVisible(); const [currency, setCurrency] = useState('USD');
+  return (
+    <section id="packages" style={{background:'#050508',padding:'128px 24px'}} ref={ref}>
+      <div style={{maxWidth:1280,margin:'0 auto'}}>
+        <div style={{textAlign:'center',marginBottom:64}}><SectionLabel>Investment</SectionLabel><h2 className="playfair" style={{color:'#fff',fontSize:'clamp(32px,4vw,52px)',fontWeight:900,margin:'0 0 24px',letterSpacing:'-0.02em'}}>Choose Your <span className="text-gradient">Level of Perfection</span></h2>
+          <div style={{display:'inline-flex',border:'1px solid rgba(255,255,255,0.1)'}}>{['USD','GBP'].map(c => (<button key={c} onClick={() => setCurrency(c)} style={{padding:'8px 24px',fontSize:11,fontWeight:700,letterSpacing:'0.2em',textTransform:'uppercase',border:'none',cursor:'pointer',transition:'all 0.2s',background:currency===c?'#3B82F6':'transparent',color:currency===c?'#fff':'#6B7280'}}>{c==='USD'?'🇺🇸 USD':'🇬🇧 GBP'}</button>))}</div>
+        </div>
+        <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(300px,1fr))',gap:2,background:'rgba(255,255,255,0.05)'}}>
+          {PACKAGES.map((pkg,i) => (<div key={pkg.name} className={visible?'fade-in-up':''} style={{animationDelay:`${i*0.15}s`,background:pkg.popular?'#060a14':'#050508',padding:40,display:'flex',flexDirection:'column',position:'relative',boxShadow:pkg.popular?'0 0 60px rgba(59,130,246,0.12)':'none',zIndex:pkg.popular?1:0}}>
+            {pkg.popular && <div style={{position:'absolute',top:-1,left:0,right:0,height:2,background:'linear-gradient(to right, transparent, #3B82F6, transparent)'}} />}
+            {pkg.popular && <div style={{position:'absolute',top:0,right:24,background:'#3B82F6',color:'#fff',fontSize:9,fontWeight:900,letterSpacing:'0.2em',textTransform:'uppercase',padding:'4px 12px'}}>Most Popular</div>}
+            <div style={{marginBottom:32}}><div style={{color:'#60A5FA',fontSize:10,fontWeight:700,letterSpacing:'0.3em',textTransform:'uppercase',marginBottom:8}}>{pkg.subtitle}</div><h3 style={{color:'#fff',fontSize:28,fontWeight:900,margin:'0 0 4px'}}>{pkg.name}</h3><div style={{color:'#6B7280',fontSize:13}}>{pkg.duration}</div></div>
+            <div style={{marginBottom:40}}><div style={{color:'#fff',fontSize:48,fontWeight:900,lineHeight:1}}>{currency==='USD'?pkg.price:pkg.priceUK}</div><div style={{color:'#4B5563',fontSize:11,marginTop:4,letterSpacing:1}}>Starting from</div></div>
+            <div style={{flex:1,marginBottom:40}}>{pkg.features.map(f => (<div key={f} style={{display:'flex',alignItems:'flex-start',gap:12,marginBottom:12}}><div style={{width:16,height:16,borderRadius:'50%',border:'1px solid rgba(59,130,246,0.5)',display:'flex',alignItems:'center',justifyContent:'center',flexShrink:0,marginTop:2}}><div style={{width:6,height:6,borderRadius:'50%',background:'#60A5FA'}} /></div><span style={{color:'#9CA3AF',fontSize:13,lineHeight:1.6}}>{f}</span></div>))}</div>
+            <button onClick={() => document.getElementById('contact')?.scrollIntoView({behavior:'smooth'})} style={{width:'100%',padding:16,fontSize:12,fontWeight:700,letterSpacing:'0.2em',textTransform:'uppercase',cursor:'pointer',transition:'all 0.3s',background:pkg.popular?'#3B82F6':'transparent',color:'#fff',border:pkg.popular?'none':'1px solid rgba(255,255,255,0.2)'}} onMouseEnter={e=>{if(pkg.popular){e.target.style.background='#60A5FA';e.target.style.boxShadow='0 0 30px rgba(59,130,246,0.5)'}else{e.target.style.borderColor='#3B82F6';e.target.style.color='#60A5FA'}}} onMouseLeave={e=>{if(pkg.popular){e.target.style.background='#3B82F6';e.target.style.boxShadow='none'}else{e.target.style.borderColor='rgba(255,255,255,0.2)';e.target.style.color='#fff'}}}>{pkg.cta}</button>
+          </div>))}
+        </div>
+        <p style={{textAlign:'center',color:'#4B5563',fontSize:13,marginTop:24}}>All packages include a complimentary vehicle health inspection. Prices vary by vehicle size.</p>
+      </div>
+    </section>
+  );
+}
+function Testimonials() {
+  const [active, setActive] = useState(0); const [ref, visible] = useVisible();
+  const prev = () => setActive(a => (a-1+TESTIMONIALS.length)%TESTIMONIALS.length);
+  const next = () => setActive(a => (a+1)%TESTIMONIALS.length);
+  const t = TESTIMONIALS[active];
+  return (
+    <section id="testimonials" style={{background:'#000',padding:'128px 24px'}} ref={ref}>
+      <div style={{maxWidth:1280,margin:'0 auto'}}>
+        <div style={{textAlign:'center',marginBottom:80}}><SectionLabel>Client Stories</SectionLabel><h2 className="playfair" style={{color:'#fff',fontSize:'clamp(32px,4vw,52px)',fontWeight:900,margin:0,letterSpacing:'-0.02em'}}>Words from <span className="text-gradient">Discerning Owners</span></h2></div>
+        <div className={visible?'fade-in-up':''} style={{maxWidth:800,margin:'0 auto'}}>
+          <div style={{background:'#050508',border:'1px solid rgba(255,255,255,0.05)',padding:'64px',position:'relative'}}>
+            <div style={{position:'absolute',top:0,left:0,width:64,height:2,background:'#3B82F6'}} /><div style={{position:'absolute',top:0,left:0,width:2,height:64,background:'#3B82F6'}} />
+            <div style={{fontSize:48,color:'rgba(59,130,246,0.3)',fontWeight:900,lineHeight:1,marginBottom:24}}>"</div>
+            <p key={active} style={{color:'#fff',fontSize:18,lineHeight:1.8,fontWeight:300,marginBottom:40,animation:'fadeInUp 0.4s ease-out'}}>{t.text}</p>
+            <div style={{display:'flex',alignItems:'center',gap:20,flexWrap:'wrap'}}>
+              <div style={{width:48,height:48,borderRadius:'50%',background:'rgba(59,130,246,0.15)',border:'1px solid rgba(59,130,246,0.3)',display:'flex',alignItems:'center',justifyContent:'center',color:'#60A5FA',fontWeight:700,fontSize:13}}>{t.avatar}</div>
+              <div><div style={{color:'#fff',fontWeight:600,marginBottom:2}}>{t.name}</div><div style={{color:'#6B7280',fontSize:13}}>{t.role}</div><div style={{color:'#4B5563',fontSize:11}}>{t.location}</div></div>
+              <div style={{marginLeft:'auto'}}>{'★★★★★'.split('').map((s,i) => <span key={i} style={{color:'#F59E0B',fontSize:14}}>{s}</span>)}</div>
+            </div>
+          </div>
+          <div style={{display:'flex',alignItems:'center',justifyContent:'space-between',marginTop:24}}>
+            <div style={{display:'flex',gap:8}}>{TESTIMONIALS.map((_,i) => <div key={i} onClick={() => setActive(i)} style={{height:3,width:i===active?32:8,background:i===active?'#3B82F6':'rgba(255,255,255,0.15)',cursor:'pointer',transition:'all 0.3s'}} />)}</div>
+            <div style={{display:'flex',gap:8}}>{[['←',prev],['→',next]].map(([label,fn]) => (<button key={label} onClick={fn} style={{width:40,height:40,border:'1px solid rgba(255,255,255,0.1)',background:'none',color:'#9CA3AF',cursor:'pointer',fontSize:16,display:'flex',alignItems:'center',justifyContent:'center',transition:'all 0.2s'}} onMouseEnter={e=>{e.target.style.borderColor='#3B82F6';e.target.style.color='#60A5FA'}} onMouseLeave={e=>{e.target.style.borderColor='rgba(255,255,255,0.1)';e.target.style.color='#9CA3AF'}}>{label}</button>))}</div>
+          </div>
+        </div>
+        <div style={{marginTop:96,textAlign:'center'}}><SectionLabel>Trusted by Owners of</SectionLabel><div style={{display:'flex',flexWrap:'wrap',justifyContent:'center',gap:'24px 48px',marginTop:32}}>{BRANDS.map(b => <span key={b} style={{color:'rgba(255,255,255,0.12)',fontSize:11,fontWeight:900,letterSpacing:'0.4em',textTransform:'uppercase',cursor:'default',transition:'color 0.3s'}} onMouseEnter={e=>e.target.style.color='rgba(255,255,255,0.35)'} onMouseLeave={e=>e.target.style.color='rgba(255,255,255,0.12)'}>{b}</span>)}</div></div>
+      </div>
+    </section>
+  );
+}
+function Contact() {
+  const [ref, visible] = useVisible(); const [form, setForm] = useState({name:'',email:'',phone:'',car:'',pkg:'',msg:''}); const [sent, setSent] = useState(false);
+  const set = (k,v) => setForm(f => ({...f,[k]:v}));
+  const inputStyle = {width:'100%',background:'rgba(0,0,0,0.5)',border:'1px solid rgba(255,255,255,0.1)',color:'#fff',padding:'12px 16px',fontSize:14,outline:'none',transition:'border 0.2s',boxSizing:'border-box'};
+  const labelStyle = {display:'block',color:'#6B7280',fontSize:10,fontWeight:700,letterSpacing:'0.25em',textTransform:'uppercase',marginBottom:8};
+  return (
+    <section id="contact" style={{background:'#050508',padding:'128px 24px'}} ref={ref}>
+      <div style={{maxWidth:1280,margin:'0 auto',display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(340px,1fr))',gap:80}}>
+        <div className={visible?'fade-in-up':''}>
+          <SectionLabel>Book Your Detail</SectionLabel>
+          <h2 className="playfair" style={{color:'#fff',fontSize:'clamp(32px,4vw,52px)',fontWeight:900,margin:'16px 0 32px',letterSpacing:'-0.02em'}}>Get an <span className="text-gradient">Instant Quote</span></h2>
+          <p style={{color:'#9CA3AF',lineHeight:1.7,marginBottom:48}}>Fill out the form and a specialist will contact you within 2 hours. No obligation.</p>
+          {[['📍','Studios','London · New York · Los Angeles'],['🕐','Hours','Mon–Sat: 8am – 7pm'],['✉️','Email','hello@apexdetailstudio.com'],['📞','Phone','+1 (555) 900-2200']].map(([ic,title,desc]) => (<div key={title} style={{display:'flex',gap:20,alignItems:'flex-start',marginBottom:32}}><div style={{width:40,height:40,border:'1px solid rgba(59,130,246,0.3)',display:'flex',alignItems:'center',justifyContent:'center',fontSize:18,flexShrink:0}}>{ic}</div><div><div style={{color:'#fff',fontWeight:600,fontSize:14,marginBottom:2}}>{title}</div><div style={{color:'#6B7280',fontSize:13}}>{desc}</div></div></div>))}
+        </div>
+        <div className={visible?'fade-in-up delay-2':''} style={{position:'relative'}}>
+          <div style={{position:'absolute',top:0,right:0,width:64,height:2,background:'#3B82F6'}} /><div style={{position:'absolute',top:0,right:0,width:2,height:64,background:'#3B82F6'}} />
+          {sent ? (
+            <div style={{padding:64,border:'1px solid rgba(255,255,255,0.05)',textAlign:'center',display:'flex',flexDirection:'column',alignItems:'center',justifyContent:'center',minHeight:400}}>
+              <div style={{width:64,height:64,borderRadius:'50%',border:'2px solid #3B82F6',display:'flex',alignItems:'center',justifyContent:'center',fontSize:28,marginBottom:24,color:'#60A5FA'}}>✓</div>
+              <h3 style={{color:'#fff',fontSize:22,fontWeight:700,marginBottom:12}}>Request Received</h3>
+              <p style={{color:'#6B7280',lineHeight:1.7}}>A specialist will reach out within 2 hours.</p>
+            </div>
+          ) : (
+            <div style={{border:'1px solid rgba(255,255,255,0.05)',padding:40}}>
+              <div style={{display:'grid',gridTemplateColumns:'1fr 1fr',gap:16,marginBottom:16}}>
+                {[['name','Full Name','text','James Harrington'],['email','Email','email','james@example.com'],['phone','Phone','tel','+1 555 000 0000'],['car','Vehicle','text','Porsche 911 GT3 RS']].map(([k,l,t,p]) => (<div key={k}><label style={labelStyle}>{l}</label><input type={t} placeholder={p} value={form[k]} onChange={e=>set(k,e.target.value)} style={inputStyle} onFocus={e=>e.target.style.borderColor='rgba(59,130,246,0.6)'} onBlur={e=>e.target.style.borderColor='rgba(255,255,255,0.1)'} /></div>))}
+              </div>
+              <div style={{marginBottom:16}}><label style={labelStyle}>Package</label><select value={form.pkg} onChange={e=>set('pkg',e.target.value)} style={{...inputStyle,appearance:'none',cursor:'pointer'}} onFocus={e=>e.target.style.borderColor='rgba(59,130,246,0.6)'} onBlur={e=>e.target.style.borderColor='rgba(255,255,255,0.1)'}><option value="">Select a package</option><option value="essential">Essential — From $299</option><option value="signature">Signature — From $699</option><option value="ceramic">Ceramic Pro — From $1,499</option><option value="unsure">Not sure — please advise</option></select></div>
+              <div style={{marginBottom:24}}><label style={labelStyle}>Notes</label><textarea rows={4} placeholder="Tell us about your vehicle or any concerns..." value={form.msg} onChange={e=>set('msg',e.target.value)} style={{...inputStyle,resize:'none'}} onFocus={e=>e.target.style.borderColor='rgba(59,130,246,0.6)'} onBlur={e=>e.target.style.borderColor='rgba(255,255,255,0.1)'} /></div>
+              <button onClick={() => setSent(true)} style={{width:'100%',background:'#3B82F6',color:'#fff',border:'none',padding:16,fontSize:12,fontWeight:700,letterSpacing:'0.2em',textTransform:'uppercase',cursor:'pointer',transition:'all 0.3s'}} onMouseEnter={e=>{e.target.style.background='#60A5FA';e.target.style.boxShadow='0 0 40px rgba(59,130,246,0.5)'}} onMouseLeave={e=>{e.target.style.background='#3B82F6';e.target.style.boxShadow='none'}}>Request My Instant Quote</button>
+              <p style={{color:'#4B5563',fontSize:11,textAlign:'center',marginTop:16}}>Your privacy is respected. No spam, ever.</p>
+            </div>
+          )}
+        </div>
+      </div>
+    </section>
+  );
+}
+function Footer() {
+  return (
+    <footer style={{background:'#000',borderTop:'1px solid rgba(255,255,255,0.05)',padding:'64px 24px'}}>
+      <div style={{maxWidth:1280,margin:'0 auto'}}>
+        <div style={{display:'flex',justifyContent:'space-between',flexWrap:'wrap',gap:48,marginBottom:48}}>
+          <div><div style={{lineHeight:1,marginBottom:16}}><div style={{color:'#fff',fontWeight:900,fontSize:22,letterSpacing:'0.1em'}}>APEX</div><div style={{color:'#60A5FA',fontSize:9,letterSpacing:'0.4em',fontWeight:300,textTransform:'uppercase'}}>Detail Studio</div></div><p style={{color:'#6B7280',fontSize:13,lineHeight:1.7,maxWidth:320}}>Where automotive passion meets uncompromising precision. USA & UK.</p></div>
+          <div><div style={{color:'#fff',fontWeight:700,fontSize:10,letterSpacing:'0.3em',textTransform:'uppercase',marginBottom:16}}>Navigate</div>{NAV_LINKS.map(l => <button key={l} onClick={() => document.getElementById(l.toLowerCase())?.scrollIntoView({behavior:'smooth'})} style={{display:'block',color:'#6B7280',fontSize:13,background:'none',border:'none',cursor:'pointer',marginBottom:10,padding:0,transition:'color 0.2s'}} onMouseEnter={e=>e.target.style.color='#60A5FA'} onMouseLeave={e=>e.target.style.color='#6B7280'}>{l}</button>)}</div>
+        </div>
+        <div style={{borderTop:'1px solid rgba(255,255,255,0.05)',paddingTop:24,display:'flex',justifyContent:'space-between',flexWrap:'wrap',gap:12}}>
+          <div style={{color:'#4B5563',fontSize:12}}>© {new Date().getFullYear()} Apex Detail Studio. All rights reserved.</div>
+          <div style={{display:'flex',gap:24}}>{['Privacy','Terms'].map(item => <a key={item} href="#" style={{color:'#4B5563',fontSize:12,textDecoration:'none'}}>{item}</a>)}</div>
+        </div>
+      </div>
+    </footer>
+  );
+}
+function App() {
+  return (<div style={{background:'#000',minHeight:'100vh'}}><Navbar /><Hero /><Process /><BeforeAfter /><Packages /><Testimonials /><Contact /><Footer /></div>);
+}
+ReactDOM.createRoot(document.getElementById('root')).render(<App />);
+</script>
+</body>
+</html>
